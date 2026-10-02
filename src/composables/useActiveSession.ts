@@ -53,6 +53,15 @@ export function useActiveSession() {
 	const isDocumentVisible = useDocumentVisibility()
 	const currentJoinedConversation = useJoinedConversation()
 
+	/**
+	 * acorns: 通話の会話に入室したまま別の会話を表示している間は、表示中の会話にセッションが無い。
+	 * setSessionState が 404 になり自動入室でシグナリングが移って通話が切れるので、何もしない(設計書 §4.1-1)
+	 */
+	function isViewingWithoutSession() {
+		const joined = currentJoinedConversation.value
+		return !!joined && joined !== token.value && store.getters.isInCall(joined)
+	}
+
 	let inactiveTimer: ReturnType<typeof setTimeout> | undefined
 
 	/**
@@ -148,7 +157,8 @@ export function useActiveSession() {
 		}
 
 		if (currentState.value === SESSION.STATE.ACTIVE
-			|| !token.value) {
+			|| !token.value
+			|| isViewingWithoutSession()) {
 			return
 		}
 		currentState.value = SESSION.STATE.ACTIVE
@@ -178,7 +188,8 @@ export function useActiveSession() {
 			return
 		}
 		if (currentState.value === SESSION.STATE.INACTIVE
-			|| !token.value) {
+			|| !token.value
+			|| isViewingWithoutSession()) {
 			return
 		}
 		if (isInCall.value) {
