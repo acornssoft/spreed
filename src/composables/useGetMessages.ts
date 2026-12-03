@@ -156,6 +156,11 @@ export function useGetMessagesProvider(options?: { isSidebar?: boolean }) {
 	function isPollingOwner(token = currentToken.value) {
 		return pollingOwnership.isOwner(token, pollingInstance)
 	}
+	// acorns: このインスタンスが登録簿に登録した会話。登録解除はこの値で行う。
+	// 会話の切り替えと同じ描画で unmount されると、下の watch は呼ばれないまま止められ、
+	// onBeforeUnmount の時点で currentToken は切り替え先を指している。その値で解除すると
+	// 元の会話に登録が残り、開き直した ChatView が所有者になれない(新着が再読み込みまで来ない)
+	let registeredToken = ''
 	/** Conversation object by currentToken ref. If required in an async context, store getter should be used instead */
 	const currentConversation = computed<Conversation | undefined>(() => store.getters.conversation(currentToken.value))
 	const isInLobby = computed<boolean>(() => store.getters.isInLobby)
@@ -250,6 +255,7 @@ export function useGetMessagesProvider(options?: { isSidebar?: boolean }) {
 					clearInterval(fallbackPollInterval)
 				}
 				pollingOwnership.unregister(oldToken, pollingInstance)
+				registeredToken = ''
 			}
 
 			if (newToken && canGetMessages) {
@@ -257,6 +263,7 @@ export function useGetMessagesProvider(options?: { isSidebar?: boolean }) {
 				// start を no-op にする(実際のポーリング開始は preconditions 末尾の所有者判定付きの箇所)
 				isInitialisingMessages.value = true
 				pollingOwnership.register(newToken, pollingInstance)
+				registeredToken = newToken
 				handleStartGettingMessagesPreconditions(newToken)
 			} else if (newToken && isPollingOwner(newToken)) {
 				store.dispatch('cancelPollNewMessages', { requestId: newToken })
@@ -293,7 +300,8 @@ export function useGetMessagesProvider(options?: { isSidebar?: boolean }) {
 		EventBus.off('signaling-supported-features', checkChatRelaySupport)
 		EventBus.off('should-refresh-chat-messages', tryPollNewMessages)
 
-		const token = currentToken.value
+		// acorns: 現在のトークンではなく、登録したときのトークンで後始末する(registeredToken の説明を参照)
+		const token = registeredToken
 		// acorns: 非所有者(右ペイン)の unmount で所有者(メイン)のポーリングを止めない
 		if (isPollingOwner(token)) {
 			store.dispatch('cancelPollNewMessages', { requestId: token })
