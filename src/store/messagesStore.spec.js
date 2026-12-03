@@ -1436,6 +1436,46 @@ describe('messagesStore', () => {
 				.not.toHaveBeenCalled()
 		})
 
+		// acorns: 呼び出し側(useGetMessages)は戻り値から「ここまで受け取った」を進める。
+		// 例外で抜けると同じ位置から取り直し続ける
+		test('resolves with the response when only hidden system messages (reactions) were returned', async () => {
+			const parent = {
+				id: 50,
+				token: TOKEN,
+				actorType: ATTENDEE.ACTOR_TYPE.USERS,
+				actorId: 'actor-id-1',
+				systemMessage: '',
+				message: 'message',
+				messageParameters: {},
+				reactions: { '👍': 6 },
+			}
+			store.commit('addMessage', { token: TOKEN, message: parent })
+			const messages = [{
+				id: 200,
+				token: TOKEN,
+				actorType: ATTENDEE.ACTOR_TYPE.USERS,
+				actorId: 'another-actor',
+				actorDisplayName: 'Another actor',
+				timestamp: 1,
+				systemMessage: 'reaction',
+				message: '👍',
+				messageParameters: {},
+				parent: { ...parent, reactions: { '👍': 7 } },
+			}]
+			const response = generateOCSResponse({ payload: messages })
+			pollNewMessages.mockResolvedValueOnce(response)
+			conversationMock.mockReturnValue({ lastMessage: { id: 50 }, lastReadMessage: 50 })
+
+			const result = await store.dispatch('pollNewMessages', {
+				token: TOKEN,
+				requestId: 'request1',
+				lastKnownMessageId: 100,
+			})
+
+			expect(result).toBe(response)
+			expect(store.getters.message(TOKEN, 50).reactions).toStrictEqual({ '👍': 7 })
+		})
+
 		test('does not look for new messages if lastKnownMessageId is falsy', async () => {
 			// Arrange: prepare cancelable request from previous call of the function
 			const cancelFunctionMock = vi.fn()
