@@ -1301,7 +1301,8 @@ const actions = {
 			}
 		})
 
-		if (conversation?.lastMessage && lastMessage.id > conversation.lastMessage.id) {
+		// acorns: 非表示のシステムメッセージ(リアクション等)だけが返ったときは lastMessage が null のまま
+		if (conversation?.lastMessage && lastMessage && lastMessage.id > conversation.lastMessage.id) {
 			// only increase the counter if the conversation store was out of sync with the message list
 			if (countNewMessages > 0) {
 				context.commit('updateUnreadMessages', {
