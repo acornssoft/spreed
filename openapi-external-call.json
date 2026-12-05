@@ -276,6 +276,7 @@
                                     "typing-privacy",
                                     "summary-threshold",
                                     "style",
+                                    "send-on-shift-enter",
                                     "matterbridge-enabled"
                                 ],
                                 "properties": {
@@ -315,6 +316,10 @@
                                             "unified"
                                         ],
                                         "description": "Chat message rendering style (see [constants list](https://nextcloud-talk.readthedocs.io/en/latest/constants#chat-style))"
+                                    },
+                                    "send-on-shift-enter": {
+                                        "type": "boolean",
+                                        "description": "acorns: Whether Enter inserts a newline and Shift+Enter sends (requires `acorns-chat-send-on-shift-enter`)"
                                     },
                                     "matterbridge-enabled": {
                                         "type": "boolean",
@@ -986,6 +991,7 @@
                     "unreadMention",
                     "unreadMentionDirect",
                     "unreadMessages",
+                    "unreadThreads",
                     "isArchived",
                     "isImportant",
                     "isSensitive",
@@ -1275,6 +1281,12 @@
                         "type": "integer",
                         "format": "int64",
                         "description": "Number of unread chat messages in the conversation (only available with `chat-v2` capability)"
+                    },
+                    "unreadThreads": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "acorns: Number of threads with unread messages the user is tracked in (requires `acorns-thread-read-marker`)",
+                        "minimum": 0
                     },
                     "isArchived": {
                         "type": "boolean",
