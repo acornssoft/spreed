@@ -459,9 +459,10 @@ class ChatManagerTest extends TestCase {
 		$chat->method('getLastMessageId')
 			->willReturnOnConsecutiveCalls(100, 100, 101);
 
+		// acorns: 会話の未読はスレッド返信を除いて数える(getNumberOfUnreadChannelMessages)
 		$this->commentsManager->expects($this->exactly(2))
-			->method('getNumberOfCommentsWithVerbsForObjectSinceComment')
-			->with('chat', 23, 42, ['comment', 'object_shared'])
+			->method('getNumberOfUnreadChannelMessages')
+			->with(23, 42)
 			->willReturnOnConsecutiveCalls(3, 4);
 
 		$this->assertSame(3, $this->chatManager->getUnreadCount($chat, 42));
