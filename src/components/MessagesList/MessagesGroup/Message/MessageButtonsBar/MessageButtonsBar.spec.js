@@ -366,6 +366,15 @@ describe('MessageButtonsBar.vue', () => {
 
 		describe('reminder without due date (acorns)', () => {
 			test('sets a no-due-date reminder from the submenu', async () => {
+				// acorns: 上流のサブメニューの日時入力(NcActionInput)に label が無く、@nextcloud/vue 9.14 が
+				// 警告を出す。上流のテストはサブメニューを開かないので踏まない。この警告だけを見逃す
+				const originalWarn = console.warn
+				const warnSpy = vi.spyOn(console, 'warn').mockImplementation((message, ...args) => {
+					if (String(message).includes('You need to add a label to the NcInputField')) {
+						return
+					}
+					originalWarn(message, ...args)
+				})
 				store = createStore(testStoreConfig)
 				const wrapper = mountMessageButtonsBar(messageProps, true)
 				wrapper.vm.submenu = 'reminder'
@@ -376,6 +385,7 @@ describe('MessageButtonsBar.vue', () => {
 				await button.find('button').trigger('click')
 
 				expect(remindersService.setMessageReminder).toHaveBeenCalledWith(TOKEN, 123, REMINDER.NO_DUE_DATE_TIMESTAMP)
+				warnSpy.mockRestore()
 			})
 
 			test('labels an existing no-due-date reminder without a date', async () => {
